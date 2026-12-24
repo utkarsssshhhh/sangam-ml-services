@@ -14,8 +14,7 @@ MODEL_DIR.mkdir(parents=True, exist_ok=True)
 
 MERGE_TOLERANCE_DAYS = 30
 
-# Columns that are IDs/codes/coordinates, never real signal - excluded from
-# both features and target-building no matter which table they come from.
+# Identifier and coordinate columns excluded from features and targets
 JUNK_COLS = {
     "slno", "slno_chem", "slno_bio",
     "state_lgd_code", "state_lgd_code_chem", "state_lgd_code_bio",
@@ -24,10 +23,7 @@ JUNK_COLS = {
     "longitude", "longitude_chem", "longitude_bio",
 }
 
-# Lab parameters where a HIGHER value means WORSE water quality (used to
-# flip sign when building the composite target score). Edit if your actual
-# column names differ from what's listed here - check the printed lab
-# column list after running once.
+# Lab metrics where higher values indicate worse water quality
 WORSE_IF_HIGH = {
     "biochemical_oxygen_demand_mg_l",
     "chemical_oxygen_demand_mg_l",
@@ -95,8 +91,7 @@ def main():
     if station_col is None:
         raise ValueError("No station column found in physical data - can't merge per-station")
 
-    # Remember which columns originally belonged to physical vs chemical/bio,
-    # BEFORE merging, so we can split features vs target correctly after.
+    # Track original numeric columns per table before merging to prevent leakage
     physical_numeric = set(physical.select_dtypes(include="number").columns) - JUNK_COLS
     chemical_numeric = set(chemical.select_dtypes(include="number").columns) - JUNK_COLS
     biological_numeric = set(biological.select_dtypes(include="number").columns) - JUNK_COLS
@@ -113,9 +108,7 @@ def main():
     merged.to_csv(out_path, index=False)
     print(f"  Saved -> {out_path}")
 
-    # ---- Split columns: physical = features (X), chemical+biological = target source ----
-    # Column names may have picked up suffixes (_chem/_bio) during merge if there
-    # were name clashes - check both original and suffixed versions.
+    # Separate physical sensor inputs (X) from chemical and biological lab targets
     feature_cols = [c for c in merged.columns if c in physical_numeric]
     lab_cols = [
         c for c in merged.columns
@@ -140,12 +133,12 @@ def main():
     lab_df = merged[lab_cols].copy()
     lab_df = lab_df.fillna(lab_df.median(numeric_only=True))
 
-    # Composite target from LAB columns only (no overlap with X -> no leakage)
+    # Build leakage-free composite quality index (~0-100 scale) from lab columns only
     z = (lab_df - lab_df.mean()) / lab_df.std(ddof=0).replace(0, 1)
     for col in lab_df.columns:
         if col in WORSE_IF_HIGH:
             z[col] = -z[col]
-    y = 50 + 10 * z.mean(axis=1)  # rescaled composite score, ~0-100ish range
+    y = 50 + 10 * z.mean(axis=1)
 
     X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
 

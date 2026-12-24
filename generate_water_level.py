@@ -10,22 +10,18 @@ CLEANED_DIR.mkdir(parents=True, exist_ok=True)
 RAINFALL_FILE = CLEANED_DIR / "rainfall_cleaned.csv"
 OUT_FILE = CLEANED_DIR / "water_level_synthetic.csv"
 
-# ---- Real Haridwar thresholds (from CWC) ----
+# CWC Haridwar flood thresholds and Highest Flood Level (meters)
 WARNING_LEVEL = 293.0
 DANGER_LEVEL = 294.0
 HFL = 296.3
 
-# ---- Simulation parameters ----
-BASELINE_LEVEL = 291.5      # normal resting level, comfortably below warning
-DECAY_RATE = 0.55         # how much of yesterday's rain-bump carries into today (0-1)
-NOISE_STD = 0.03            # random day-to-day noise, in meters
+# Baseline level (m), daily carryover decay rate, and Gaussian noise std (m)
+BASELINE_LEVEL = 291.5
+DECAY_RATE = 0.55
+NOISE_STD = 0.03
 RANDOM_SEED = 42
 
-# A "90th percentile rain day" should push the level to roughly this
-# fraction of the way from baseline to the danger level. 0.9 means a heavy
-# rain day alone gets close to danger; consecutive heavy days (via decay
-# carry-over) will push past it. Lower this (e.g. 0.6) for fewer danger
-# events, raise it for more.
+# Target fraction of baseline-to-danger range reached on a 90th-percentile rain day
 CALIBRATION_TARGET_FRACTION = 0.45
 
 

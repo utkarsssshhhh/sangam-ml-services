@@ -2,30 +2,22 @@
 import pandas as pd
 from pathlib import Path
 
-# ---- CONFIG ----
-
 DATA_DIR = Path("data")
 OUT_DIR = DATA_DIR / "cleaned"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
-# Exact station names for water quality files (physical/chemical/biological).
-# Confirmed present in your data. Add more exact names here if you want to
-# widen coverage - just copy them exactly as printed in the station list.
+# Target CPCB water-quality monitoring stations
 TARGET_STATIONS = [
     "GANGA AT HARIDWAR D/S UPPER GANGA CANAL D/S BALKUMARI MANDIR AJEETPUR HARIDWAR",
     "GANGA AT RISHIKESH U/S",
 ]
 
-# Rainfall stations use place names, not river names. Bahadarabad is a town
-# right next to Haridwar, so it's included by default. Check the printed
-# station list after your first run and add/remove names here as needed -
-# look for towns close to Haridwar/Roorkee (Bahadarabad, Roorkee itself if
-# it appears, Raiwala, etc.).
+# Target Uttarakhand rainfall telemetry stations
 RAINFALL_STATIONS = [
     "Bahadarabad",
 ]
 
-# Exact filenames as you have them - edit if yours differ
+# Raw input CSVs grouped by dataset category
 FILES = {
     "physical": [
         "swq_manual_physical_parameters_cpcb_uk_1961_2020.csv",
@@ -46,7 +38,7 @@ FILES = {
     ],
 }
 
-# Which categories use TARGET_STATIONS vs RAINFALL_STATIONS
+# Station allowlist mapping per dataset category
 STATION_LIST_FOR = {
     "physical": TARGET_STATIONS,
     "chemical": TARGET_STATIONS,
@@ -109,7 +101,7 @@ def process_category(name: str, file_list: list[str]) -> pd.DataFrame:
 
     date_col = find_date_column(df)
     if date_col:
-        # dayfirst=True since these files use DD-MM-YYYY format
+        # Parse DD-MM-YYYY timestamps
         df[date_col] = pd.to_datetime(df[date_col], errors="coerce", dayfirst=True)
         n_bad = df[date_col].isna().sum()
         if n_bad:
@@ -125,7 +117,7 @@ def process_category(name: str, file_list: list[str]) -> pd.DataFrame:
         print(f"  Stations/rivers found ({len(uniques)} unique): {uniques[:25]}"
               + (" ..." if len(uniques) > 25 else ""))
 
-        # EXACT match (case-insensitive, trimmed) instead of substring matching
+        # Filter by exact case-insensitive station name
         target_upper = {s.strip().upper() for s in target_list}
         mask = df[station_col].astype(str).str.strip().str.upper().isin(target_upper)
         filtered = df[mask]
